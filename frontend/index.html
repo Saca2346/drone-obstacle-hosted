@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Drone Obstacle Dashboard</title>
+  <style>
+    body { font-family: system-ui, Arial; margin: 20px; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 14px; min-width: 260px; }
+    .big { font-size: 32px; font-weight: 700; }
+    .ok { color: #0a7; }
+    .bad { color: #c20; }
+    code { background: #f6f6f6; padding: 2px 6px; border-radius: 6px; }
+    input { padding: 8px; border-radius: 10px; border: 1px solid #ddd; min-width: 220px; }
+    button { padding: 8px 10px; border-radius: 10px; border: 1px solid #ddd; background: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h2>Drone Obstacle Dashboard</h2>
+
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <div>
+      Backend URL: <code id="backendUrl"></code>
+    </div>
+    <div>
+      <label for="droneId">Drone ID:</label> <input id="droneId" value="drone1" />
+      <button id="apply">Apply</button>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:14px;">
+    <div class="card">
+      <div>Ultrasonic (cm)</div>
+      <div class="big" id="cm">—</div>
+      <div>updated: <span id="uTs">—</span></div>
+    </div>
+
+    <div class="card">
+      <div>Webcam CV obstacle</div>
+      <div class="big" id="cv">—</div>
+      <div>confidence: <span id="conf">—</span></div>
+      <div>updated: <span id="cTs">—</span></div>
+    </div>
+
+    <div class="card">
+      <div>Decision (server)</div>
+      <div class="big" id="avoid">—</div>
+      <div>speed_scale: <span id="speed">—</span></div>
+      <div>reason: <span id="reason">—</span></div>
+      <div>updated: <span id="dTs">—</span></div>
+    </div>
+  </div>
+
+  <p style="margin-top:16px;">
+    Refresh otomatis tiap 1 detik (polling).
+  </p>
+
+<script>
+  // TODO ganti ini setelah backend di-deploy
+  const BACKEND_BASE = "https://YOUR-RENDER-SERVICE.onrender.com";
+
+  const $ = (id) => document.getElementById(id);
+  $("backendUrl").textContent = BACKEND_BASE;
+
+  let droneId = $("droneId").value.trim();
+
+  $("apply").onclick = () => {
+    droneId = $("droneId").value.trim() || "drone1";
+  };
+
+  function fmtTs(ts) {
+    if (!ts) return "—";
+    const d = new Date(ts * 1000);
+    return d.toLocaleString();
+  }
+
+  async function tick() {
+    try {
+      const res = await fetch(`${BACKEND_BASE}/api/v1/state/${encodeURIComponent(droneId)}`);
+      const s = await res.json();
+
+      $("cm").textContent = (s.ultrasonic.cm ?? "—");
+      $("uTs").textContent = fmtTs(s.ultrasonic.ts);
+
+      $("cv").textContent = (s.cv.obstacle === null ? "—" : (s.cv.obstacle ? "TRUE" : "FALSE"));
+      $("cv").className = "big " + (s.cv.obstacle ? "bad" : "ok");
+      $("conf").textContent = (s.cv.confidence ?? "—");
+      $("cTs").textContent = fmtTs(s.cv.ts);
+
+      $("avoid").textContent = (s.decision.avoid === null ? "—" : (s.decision.avoid ? "AVOID" : "CLEAR"));
+      $("avoid").className = "big " + (s.decision.avoid ? "bad" : "ok");
+      $("speed").textContent = (s.decision.speed_scale ?? "—");
+      $("reason").textContent = (s.decision.reason ?? "—");
+      $("dTs").textContent = fmtTs(s.decision.ts);
+    } catch (e) {
+      $("reason").textContent = "Gagal fetch: " + e;
+    }
+  }
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
