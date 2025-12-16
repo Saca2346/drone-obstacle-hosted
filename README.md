@@ -145,3 +145,4 @@ Upload ke ESP32, buka Serial Monitor.
 - `esp32/esp32_ultrasonic_hosted.ino` : firmware ESP32
 - `edge_cam/webcam_sender.py` : pengirim data webcam
 
+# drone-obstacle-hosted
